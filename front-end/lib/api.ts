@@ -118,6 +118,20 @@ export const aulaApi = {
     ),
 
   clases: () => request<ClassBlock[]>('/clases'),
+
+  miHorario: () => request<number[]>('/mi-horario'),
+
+  guardarEnMiHorario: (seccionId: number) =>
+    request<number[]>('/mi-horario', {
+      method: 'POST',
+      body: JSON.stringify({ seccionId }),
+    }),
+
+  quitarDeMiHorario: (seccionId: number) =>
+    request<number[]>(`/mi-horario/${seccionId}`, {
+      method: 'DELETE',
+    }),
+
   crearClase: (data: Omit<ClassBlock, 'id' | 'sala'>) =>
     request<ClassBlock>('/seccion', {
       method: 'POST',

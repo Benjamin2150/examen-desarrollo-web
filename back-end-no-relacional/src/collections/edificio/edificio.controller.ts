@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { EdificioService } from './edificio.service.js';
+import { AdminGuard } from '../auth/admin.guard.js';
 
 @Controller('edificio')
 export class EdificioController {
@@ -10,8 +11,11 @@ export class EdificioController {
     return this.edificioService.findAll();
   }
 
-  @Post()
-  create(@Body() data: { nombre: string; direccion: string }) {
-    return this.edificioService.create(data);
-  }
+
+ 
+@Post()
+@UseGuards(AdminGuard)
+create(@Body() data: { nombre: string; direccion: string }) {
+  return this.edificioService.create(data);
+}
 }

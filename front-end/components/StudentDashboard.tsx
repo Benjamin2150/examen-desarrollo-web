@@ -17,19 +17,25 @@ export default function StudentDashboard({ session }: { session: Session }) {
   const [day, setDay] = useState('');
   const [classes, setClasses] = useState<ClassBlock[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
-  const [saved, setSaved] = useState<string[]>([]);
+  const [saved, setSaved] = useState<number[]>([]);
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [classRows, roomRows] = await Promise.all([
-          aulaApi.clases(),
-          aulaApi.salas(),
-        ]);
-        setClasses(classRows);
-        setRooms(roomRows);
+        
+const [classRows, roomRows, savedRows] = await Promise.all([
+  aulaApi.clases(),
+  aulaApi.salas(),
+  aulaApi.miHorario(),
+]);
+
+setClasses(classRows);
+setRooms(roomRows);
+setSaved(savedRows);
+
       } catch (requestError) {
         setError(
           requestError instanceof Error
@@ -53,16 +59,34 @@ export default function StudentDashboard({ session }: { session: Session }) {
     });
   }, [classes, query, day]);
 
-  function toggleSavedClass(classId: string) {
-    setSaved((current) =>
-      current.includes(classId)
-        ? current.filter((id) => id !== classId)
-        : [...current, classId],
+  
+async function toggleSavedClass(classId: string) {
+  const seccionId = Number(classId.split(':')[0]);
+
+  setError('');
+  setSaving(true);
+
+  try {
+    const updated = saved.includes(seccionId)
+      ? await aulaApi.quitarDeMiHorario(seccionId)
+      : await aulaApi.guardarEnMiHorario(seccionId);
+
+    setSaved(updated);
+  } catch (requestError) {
+    setError(
+      requestError instanceof Error
+        ? requestError.message
+        : 'No se pudo actualizar el horario.',
     );
+  } finally {
+    setSaving(false);
   }
+}
 
-  const savedClasses = classes.filter((item) => saved.includes(item.id));
 
+  const savedClasses = classes.filter(
+  (item) => saved.includes(Number(item.id.split(':')[0])),
+);
   return (
     <DashboardShell
       session={session}
@@ -138,12 +162,13 @@ export default function StudentDashboard({ session }: { session: Session }) {
                       </span>
                     </div>
                     <button
-                      className="primary"
-                      onClick={() => toggleSavedClass(item.id)}
-                    >
-                      {saved.includes(item.id)
-                        ? 'Quitar de mi horario'
-                        : 'Guardar en mi horario'}
+                     className="primary"
+  disabled={saving || loading}
+  onClick={() => toggleSavedClass(item.id)}
+>
+  {saved.includes(Number(item.id.split(':')[0]))
+    ? 'Quitar de mi horario'
+    : 'Guardar en mi horario'}
                     </button>
                   </article>
                 ))}
@@ -166,6 +191,7 @@ export default function StudentDashboard({ session }: { session: Session }) {
           ) : (
             <div className="cards-grid">
               {savedClasses.map((item) => (
+                
                 <article className="class-card" key={item.id}>
                   <span className="code">{item.dia}</span>
                   <h3>{item.asignatura}</h3>
@@ -178,6 +204,13 @@ export default function StudentDashboard({ session }: { session: Session }) {
                       Sala {item.sala?.numero ?? '—'} · Piso {item.sala?.piso ?? '—'}
                     </span>
                   </div>
+                  <button
+  className="primary"
+  disabled={saving || loading}
+  onClick={() => toggleSavedClass(item.id)}
+>
+  Quitar de mi horario
+</button>
                 </article>
               ))}
             </div>

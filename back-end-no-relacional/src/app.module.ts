@@ -8,7 +8,7 @@ import { SalaModule } from './collections/sala/sala.module.js';
 import { SeccionModule } from './collections/seccion/seccion.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { ReporteModule } from './collections/reporte/reporte.module.js';
-
+import { MiHorarioModule } from './collections/mi-horario/mi-horario.module.js';
 @Module({
   imports: [
     DatabaseModule,
@@ -18,6 +18,7 @@ import { ReporteModule } from './collections/reporte/reporte.module.js';
     SalaModule,
     SeccionModule,
     ReporteModule,
+    MiHorarioModule,
   ],
   controllers: [AppController],
   providers: [AppService],
